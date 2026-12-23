@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/app}">
+<head><title>Income</title></head>
+<body>
+<h1 layout:fragment="page-title" class="page-title">Income</h1>
+<p layout:fragment="page-subtitle" class="page-subtitle">Your income history, by source and category</p>
+<div layout:fragment="page-actions" class="d-flex gap-2 flex-shrink-0">
+    <a th:href="@{/income/new}" class="btn btn-primary"><i class="bi bi-plus-lg"></i><span class="hide-xs ms-1">Add income</span></a>
+</div>
+
+<main layout:fragment="content" class="content">
+
+    <div class="card mb-3">
+        <form th:action="@{/income}" method="get" class="filter-bar" th:object="${filter}">
+            <input type="hidden" name="size" th:value="${params.size}">
+            <input type="hidden" name="sort" th:value="${params.sort}">
+            <input type="hidden" name="dir" th:value="${params.dir}">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-lg-4">
+                    <label class="form-label" for="keyword">Search</label>
+                    <div class="input-icon">
+                        <i class="bi bi-search"></i>
+                        <input type="search" class="form-control" th:field="*{keyword}" placeholder="Source or description" maxlength="100">
+                    </div>
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label class="form-label" for="categoryId">Category</label>
+                    <select class="form-select" th:field="*{categoryId}">
+                        <option value="">All categories</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Salary</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="from">From</label>
+                    <input type="date" class="form-control" th:field="*{from}">
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="to">To</label>
+                    <input type="date" class="form-control" th:field="*{to}">
+                </div>
+                <div class="col-12 col-lg-1 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1" aria-label="Apply filters"><i class="bi bi-funnel"></i></button>
+                    <a th:href="@{/income}" class="btn btn-light" th:if="${filter.active}" aria-label="Clear filters" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="alert alert-warning d-flex gap-2 align-items-center small" th:if="${filterError}">
+        <i class="bi bi-exclamation-triangle"></i><span th:text="${filterError}">Invalid range</span>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">
+                    <span th:text="${incomes.totalElements}">0</span>
+                    <span th:text="${incomes.totalElements == 1} ? 'record' : 'records'">records</span>
+                    <span class="filter-chip ms-2" th:if="${filter.active}"><i class="bi bi-funnel-fill"></i> Filtered</span>
+                </h2>
+                <p class="card-subtitle">Total <strong class="text-income amount" th:text="${@money.format(filteredTotal)}">₹0</strong></p>
+            </div>
+        </div>
+
+        <div class="empty-state" th:if="${incomes.totalElements == 0 and !filter.active}">
+            <div class="empty-icon"><i class="bi bi-cash-stack"></i></div>
+            <h3>No income recorded yet</h3>
+            <p>Add your salary, freelance payments or other income to see your real balance.</p>
+            <a th:href="@{/income/new}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add income</a>
+        </div>
+        <div class="empty-state" th:if="${incomes.totalElements == 0 and filter.active}">
+            <div class="empty-icon"><i class="bi bi-search"></i></div>
+            <h3>No matching income</h3>
+            <p>Nothing matches these filters. Try a wider date range or a different keyword.</p>
+            <a th:href="@{/income}" class="btn btn-light btn-sm">Clear filters</a>
+        </div>
+
+        <div class="table-responsive" th:if="${incomes.totalElements > 0}">
+            <table class="table table-app">
+                <thead>
+                <tr>
+                    <th><a th:replace="~{fragments/components :: sortable(${params}, 'date', 'Date')}"></a></th>
+                    <th><a th:replace="~{fragments/components :: sortable(${params}, 'source', 'Source')}"></a></th>
+                    <th><a th:replace="~{fragments/components :: sortable(${params}, 'category', 'Category')}"></a></th>
+                    <th class="text-end"><a th:replace="~{fragments/components :: sortable(${params}, 'amount', 'Amount')}"></a></th>
+                    <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${incomes.content}">
+                    <td class="text-nowrap text-muted-2" th:text="${#temporals.format(i.incomeDate, 'dd MMM yyyy')}">01 Dec 2026</td>
+                    <td>
+                        <div class="cell-title" th:text="${i.source}">Salary</div>
+                        <div class="cell-sub" th:if="${i.description}" th:text="${i.description}" th:title="${i.description}">Notes</div>
+                    </td>
+                    <td><span th:replace="~{fragments/components :: categoryBadge(${i.categoryName}, ${i.categoryColor})}"></span></td>
+                    <td class="text-end fw-semibold text-income amount" th:text="${@money.format(i.amount)}">₹0</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn-icon" th:href="@{/income/{id}/edit(id=${i.id})}" aria-label="Edit income" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <form th:action="@{/income/{id}/delete(id=${i.id})}" method="post" class="d-inline js-confirm-delete"
+                              th:attr="data-confirm-message='Delete the income &quot;' + ${i.source} + '&quot;? This cannot be undone.'">
+                            <button type="submit" class="btn-icon danger" aria-label="Delete income" title="Delete"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{fragments/components :: pager(${incomes}, ${params})}"></div>
+    </div>
+</main>
+</body>
+</html>

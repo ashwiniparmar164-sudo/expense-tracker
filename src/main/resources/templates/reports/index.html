@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/app}">
+<head><title>Reports</title></head>
+<body>
+<h1 layout:fragment="page-title" class="page-title">Reports &amp; analytics</h1>
+<p layout:fragment="page-subtitle" class="page-subtitle"
+   th:text="${report.period.label} + ' report · ' + ${#temporals.format(report.from, 'dd MMM yyyy')} + ' – ' + ${#temporals.format(report.to, 'dd MMM yyyy')}">Monthly report</p>
+
+<main layout:fragment="content" class="content">
+
+    <!-- ===== Report controls ===== -->
+    <div class="card mb-3">
+        <form th:action="@{/reports}" method="get" class="filter-bar" id="reportForm">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-xl-5">
+                    <label class="form-label d-block">Group by</label>
+                    <div class="seg" role="radiogroup" aria-label="Report period">
+                        <th:block th:each="p : ${periods}">
+                            <input type="radio" name="period" th:id="'period-' + ${p}" th:value="${p}" th:checked="${p == report.period}" data-period-radio>
+                            <label th:for="'period-' + ${p}" th:text="${p.label}">Monthly</label>
+                        </th:block>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="from">From</label>
+                    <input type="date" class="form-control" id="from" name="from" th:value="${report.from}">
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="to">To</label>
+                    <input type="date" class="form-control" id="to" name="to" th:value="${report.to}">
+                </div>
+                <div class="col-12 col-md-4 col-xl-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-arrow-repeat me-1"></i>Generate</button>
+                    <a th:href="@{/reports(period=${report.period})}" class="btn btn-light" title="Reset to the default range">Reset</a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="alert alert-warning d-flex gap-2 align-items-center small" th:if="${reportError}">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span><span th:text="${reportError}">Error</span> Showing the default range instead.</span>
+    </div>
+
+    <!-- ===== KPIs ===== -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-label">Income</div>
+                <div class="stat-value amount text-income" th:text="${@money.format(report.totalIncome)}">₹0</div>
+                <div class="stat-meta" th:text="${report.incomeCount} + ' records'">0 records</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-label">Expenses</div>
+                <div class="stat-value amount text-expense" th:text="${@money.format(report.totalExpense)}">₹0</div>
+                <div class="stat-meta" th:text="${report.expenseCount} + ' transactions'">0 transactions</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-label">Net savings</div>
+                <div class="stat-value amount" th:classappend="${report.net.signum() < 0} ? 'text-expense' : 'text-income'"
+                     th:text="${@money.format(report.net)}">₹0</div>
+                <div class="stat-meta">Savings rate:
+                    <strong th:text="${report.savingsRate != null} ? ${report.savingsRate} + '%' : '—'">—</strong></div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-label">Avg. daily spend</div>
+                <div class="stat-value amount" th:text="${@money.format(report.averageDailyExpense)}">₹0</div>
+                <div class="stat-meta">Across the selected range</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Trend chart (data from GET /api/reports) ===== -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Income vs expense analysis</h2>
+                <p class="card-subtitle" th:text="${report.period.label} + ' totals, with net savings line'">Monthly totals</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="chart-box"><canvas id="reportTrendChart" role="img" aria-label="Income and expense over time"
+                th:attr="data-src=@{/api/reports(period=${report.period},from=${report.from},to=${report.to})}"></canvas></div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- Category-wise spending -->
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Category-wise spending</h2>
+                        <p class="card-subtitle">Where the money went in this range</p>
+                    </div>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(report.expenseByCategory)}">
+                    <div class="empty-icon"><i class="bi bi-pie-chart"></i></div>
+                    <h3>No expenses in this range</h3>
+                    <p>Pick a different range or add some expenses.</p>
+                </div>
+                <div class="card-body" th:unless="${#lists.isEmpty(report.expenseByCategory)}">
+                    <div class="row g-4 align-items-center">
+                        <div class="col-12 col-md-5">
+                            <div class="chart-box sm"><canvas id="reportCategoryChart" role="img" aria-label="Spending by category"></canvas></div>
+                        </div>
+                        <div class="col-12 col-md-7">
+                            <div th:each="c : ${report.expenseByCategory}" class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-semibold"><span class="d-inline-block rounded-1 me-2" style="width:10px;height:10px"
+                                          th:style="'width:10px;height:10px;background:' + ${c.color}"></span><span th:text="${c.name}">Food</span></span>
+                                    <span><strong class="amount" th:text="${@money.format(c.total)}">₹0</strong>
+                                        <span class="text-muted-2 ms-1" th:text="${c.percentage} + '%'">0%</span></span>
+                                </div>
+                                <div class="progress"><div class="progress-bar" th:style="'width:' + ${c.percentage} + '%;background:' + ${c.color}"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Income sources -->
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Income by source</h2>
+                        <p class="card-subtitle">Income categories in this range</p>
+                    </div>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(report.incomeByCategory)}">
+                    <div class="empty-icon"><i class="bi bi-cash-stack"></i></div>
+                    <h3>No income in this range</h3>
+                    <p>Income you record will be broken down here.</p>
+                </div>
+                <div class="card-body" th:unless="${#lists.isEmpty(report.incomeByCategory)}">
+                    <div th:each="c : ${report.incomeByCategory}" class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold" th:text="${c.name}">Salary</span>
+                            <span><strong class="amount text-income" th:text="${@money.format(c.total)}">₹0</strong>
+                                <span class="text-muted-2 ms-1" th:text="${c.percentage} + '%'">0%</span></span>
+                        </div>
+                        <div class="progress"><div class="progress-bar" th:style="'width:' + ${c.percentage} + '%;background:' + ${c.color}"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Period breakdown table -->
+        <div class="col-12 col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title" th:text="${report.period.label} + ' breakdown'">Monthly breakdown</h2>
+                        <p class="card-subtitle">Most recent first</p>
+                    </div>
+                </div>
+                <div class="table-responsive" style="max-height: 420px">
+                    <table class="table table-app">
+                        <thead><tr><th>Period</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Net</th></tr></thead>
+                        <tbody>
+                        <tr th:each="i : ${#numbers.sequence(#lists.size(report.series) - 1, 0, -1)}" th:with="p=${report.series[i]}">
+                            <td class="text-nowrap fw-semibold" th:text="${p.label}">Dec 2026</td>
+                            <td class="text-end amount text-income" th:text="${@money.format(p.income)}">₹0</td>
+                            <td class="text-end amount text-expense" th:text="${@money.format(p.expense)}">₹0</td>
+                            <td class="text-end amount fw-semibold" th:classappend="${p.net().signum() < 0} ? 'text-expense'"
+                                th:text="${@money.format(p.net())}">₹0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top expenses -->
+        <div class="col-12 col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Largest expenses</h2>
+                        <p class="card-subtitle">Top 5 in this range</p>
+                    </div>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(report.topExpenses)}">
+                    <div class="empty-icon"><i class="bi bi-receipt"></i></div>
+                    <h3>Nothing here yet</h3>
+                    <p>Your biggest purchases in this range will appear here.</p>
+                </div>
+                <div th:each="e : ${report.topExpenses}" class="txn">
+                    <span th:replace="~{fragments/components :: categoryIcon(${e.categoryIcon}, ${e.categoryColor})}"></span>
+                    <div class="min-w-0">
+                        <div class="t-title" th:text="${e.title}">Rent</div>
+                        <div class="t-meta"><span th:text="${e.categoryName}">Rent</span> · <span th:text="${#temporals.format(e.expenseDate, 'dd MMM yyyy')}">01 Dec</span></div>
+                    </div>
+                    <div class="t-amt amount text-expense" th:text="${@money.format(e.amount)}">₹0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
+            integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
+    <script th:src="@{/js/charts.js}"></script>
+    <script th:src="@{/js/reports.js}"></script>
+</th:block>
+</body>
+</html>

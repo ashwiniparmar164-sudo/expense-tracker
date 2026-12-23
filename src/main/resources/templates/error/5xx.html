@@ -1,0 +1,8 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/error-page :: errorHead('Service unavailable')}"></head>
+<body>
+<main th:replace="~{fragments/error-page :: errorBody(${status} ?: '503', 'Service temporarily unavailable',
+      'The server could not complete the request. Please try again in a moment.', 'cloud-slash')}"></main>
+</body>
+</html>

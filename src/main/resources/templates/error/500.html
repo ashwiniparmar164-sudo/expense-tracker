@@ -1,0 +1,8 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/error-page :: errorHead('Something went wrong')}"></head>
+<body>
+<main th:replace="~{fragments/error-page :: errorBody('500', 'Something went wrong',
+      'An unexpected error occurred on our side. It has been logged. Please try again in a moment.', 'tools')}"></main>
+</body>
+</html>

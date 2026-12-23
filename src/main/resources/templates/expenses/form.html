@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/app}">
+<head><title th:text="${expenseId == null} ? 'Add expense' : 'Edit expense'">Expense</title></head>
+<body>
+<h1 layout:fragment="page-title" class="page-title" th:text="${expenseId == null} ? 'Add expense' : 'Edit expense'">Add expense</h1>
+<p layout:fragment="page-subtitle" class="page-subtitle">
+    <a th:href="@{/expenses}" class="text-decoration-none text-muted-2"><i class="bi bi-arrow-left me-1"></i>Back to expenses</a>
+</p>
+
+<main layout:fragment="content" class="content">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Expense details</h2>
+                        <p class="card-subtitle">Fields marked * are required</p>
+                    </div>
+                    <span class="stat-icon tint-expense"><i class="bi bi-arrow-up-right"></i></span>
+                </div>
+                <form class="card-body" th:object="${expense}" method="post" novalidate
+                      th:action="${expenseId == null} ? @{/expenses} : @{/expenses/{id}(id=${expenseId})}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="title" class="form-label">Title *</label>
+                            <input type="text" class="form-control" th:field="*{title}" th:errorclass="is-invalid"
+                                   placeholder="e.g. Weekly groceries" maxlength="100" required autofocus>
+                            <div class="invalid-feedback" th:errors="*{title}"></div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="amount" class="form-label">Amount *</label>
+                            <div class="input-group has-validation">
+                                <span class="input-group-text" th:text="${@money.symbol}">₹</span>
+                                <input type="number" class="form-control" th:field="*{amount}" th:errorclass="is-invalid"
+                                       step="0.01" min="0.01" max="9999999999.99" placeholder="0.00" inputmode="decimal" required>
+                                <div class="invalid-feedback" th:errors="*{amount}"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="expenseDate" class="form-label">Date *</label>
+                            <input type="date" class="form-control" th:field="*{expenseDate}" th:errorclass="is-invalid" required>
+                            <div class="invalid-feedback" th:errors="*{expenseDate}"></div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="categoryId" class="form-label">Category *</label>
+                            <select class="form-select" th:field="*{categoryId}" th:errorclass="is-invalid" required>
+                                <option value="">Choose a category…</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Food</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                            <div class="form-text"><a th:href="@{/categories}" class="text-decoration-none">Manage categories</a></div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="paymentMethod" class="form-label">Payment method *</label>
+                            <select class="form-select" th:field="*{paymentMethod}" th:errorclass="is-invalid" required>
+                                <option value="">Choose…</option>
+                                <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm.label}">UPI</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{paymentMethod}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="description" class="form-label">Description <span class="text-muted-2 fw-normal">(optional)</span></label>
+                            <textarea class="form-control" th:field="*{description}" th:errorclass="is-invalid" rows="3"
+                                      maxlength="500" placeholder="Add a note, e.g. where or why" data-counter="#descCount"></textarea>
+                            <div class="invalid-feedback" th:errors="*{description}"></div>
+                            <div class="form-text text-end"><span id="descCount">0</span>/500</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                        <a th:href="@{/expenses}" class="btn btn-light">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2 me-1"></i><span th:text="${expenseId == null} ? 'Save expense' : 'Update expense'">Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

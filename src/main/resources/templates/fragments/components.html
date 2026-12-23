@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Pagination: "page" is a Spring Data Page, "params" a ListParams (keeps filters & sort in links) -->
+<div th:fragment="pager(page, params)" class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-3 border-top"
+     th:if="${page.totalElements > 0}">
+    <div class="small text-muted-2">
+        Showing <strong th:text="${page.number * page.size + 1}">1</strong>–<strong
+            th:text="${page.number * page.size + page.numberOfElements}">10</strong>
+        of <strong th:text="${page.totalElements}">42</strong>
+        <span class="ms-2 hide-xs">·
+            <span class="ms-1">Rows:</span>
+            <a th:each="s : ${ {10, 20, 50} }" th:href="@{${params.sizeUrl(s)}}" th:text="${s}"
+               class="ms-1 text-decoration-none" th:classappend="${s == params.size} ? 'fw-bold' : 'text-muted-2'">10</a>
+        </span>
+    </div>
+    <nav aria-label="Pagination" th:if="${page.totalPages > 1}">
+        <ul class="pagination pagination-sm"
+            th:with="startPage=${page.number - 2 < 0 ? 0 : page.number - 2},
+                     endPage=${page.number + 2 > page.totalPages - 1 ? page.totalPages - 1 : page.number + 2}">
+            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                <a class="page-link" th:href="@{${params.pageUrl}(page=${page.number - 1})}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+            </li>
+            <li class="page-item" th:if="${startPage > 0}"><a class="page-link" th:href="@{${params.pageUrl}(page=0)}">1</a></li>
+            <li class="page-item disabled" th:if="${startPage > 1}"><span class="page-link">…</span></li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(startPage, endPage)}" th:classappend="${i == page.number} ? 'active'">
+                <a class="page-link" th:href="@{${params.pageUrl}(page=${i})}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item disabled" th:if="${endPage < page.totalPages - 2}"><span class="page-link">…</span></li>
+            <li class="page-item" th:if="${endPage < page.totalPages - 1}">
+                <a class="page-link" th:href="@{${params.pageUrl}(page=${page.totalPages - 1})}" th:text="${page.totalPages}">9</a>
+            </li>
+            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                <a class="page-link" th:href="@{${params.pageUrl}(page=${page.number + 1})}" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+            </li>
+        </ul>
+    </nav>
+</div>
+
+<!-- Sortable column header -->
+<a th:fragment="sortable(params, column, label)" th:href="@{${params.sortUrl(column)}}"
+   th:classappend="${params.sort == column} ? 'sorted'">
+    <span th:text="${label}">Column</span>
+    <i th:if="${params.sort == column}" class="bi" th:classappend="${params.dir == 'asc'} ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
+    <i th:unless="${params.sort == column}" class="bi bi-arrow-down-up opacity-25"></i>
+</a>
+
+<!-- Category pill -->
+<span th:fragment="categoryBadge(name, color)" class="badge-cat">
+    <span class="dot" th:style="'background:' + ${color}"></span><span th:text="${name}">Food</span>
+</span>
+
+<!-- Coloured category icon tile -->
+<span th:fragment="categoryIcon(icon, color)" class="cat-icon"
+      th:style="'background:' + ${color} + '1a; color:' + ${color}">
+    <i class="bi" th:classappend="'bi-' + ${icon}"></i>
+</span>
+
+</body>
+</html>

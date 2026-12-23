@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/auth}">
+<head><title>Sign in</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex align-items-center gap-2 fw-bold mb-4 d-lg-none">
+        <span class="brand-mark"><i class="bi bi-wallet2"></i></span> Expense Tracker
+    </div>
+    <h2 class="mb-1">Welcome back</h2>
+    <p class="sub mb-4">Sign in to see your dashboard.</p>
+
+    <div class="alert alert-danger d-flex gap-2 align-items-center py-2 small" role="alert" th:if="${param.error}">
+        <i class="bi bi-exclamation-circle"></i> Incorrect email or password.
+    </div>
+    <div class="alert alert-success d-flex gap-2 align-items-center py-2 small" role="status" th:if="${param.logout}">
+        <i class="bi bi-check-circle"></i> You have been signed out.
+    </div>
+
+    <form th:action="@{/login}" method="post" novalidate class="needs-validation">
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <div class="input-icon">
+                <i class="bi bi-envelope"></i>
+                <input type="email" class="form-control" id="email" name="email" required autocomplete="username"
+                       placeholder="you@example.com" th:value="${registeredEmail}" autofocus>
+                <div class="invalid-feedback">Enter your email address.</div>
+            </div>
+        </div>
+        <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-icon position-relative">
+                <i class="bi bi-lock"></i>
+                <input type="password" class="form-control pe-5" id="password" name="password" required
+                       autocomplete="current-password" placeholder="Your password">
+                <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="Show password">
+                    <i class="bi bi-eye"></i></button>
+                <div class="invalid-feedback">Enter your password.</div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Sign in <i class="bi bi-arrow-right ms-1"></i></button>
+    </form>
+
+    <p class="text-center small text-muted-2 mt-4 mb-0">
+        New here? <a th:href="@{/register}" class="fw-semibold text-decoration-none">Create an account</a>
+    </p>
+
+    <div class="demo-hint mt-4" th:if="${demoEmail}">
+        <div class="fw-semibold mb-1"><i class="bi bi-stars me-1"></i>Demo account (development profile)</div>
+        Email <code th:text="${demoEmail}">demo@expensetracker.dev</code> · Password <code th:text="${demoPassword}">Demo@12345</code>
+    </div>
+</div>
+</body>
+</html>

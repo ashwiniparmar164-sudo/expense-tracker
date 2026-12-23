@@ -1,0 +1,8 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/error-page :: errorHead('Request error')}"></head>
+<body>
+<main th:replace="~{fragments/error-page :: errorBody(${status} ?: '400', 'Something is not right with that request',
+      'The request could not be processed. Please go back and try again.', 'exclamation-diamond')}"></main>
+</body>
+</html>

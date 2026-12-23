@@ -1,0 +1,18 @@
+# Development profile (active by default). Seeds a demo account so the
+# dashboard has data to show. Turn it off with DEMO_DATA_ENABLED=false.
+spring:
+  thymeleaf:
+    cache: false
+  jpa:
+    show-sql: false
+
+app:
+  demo:
+    enabled: ${DEMO_DATA_ENABLED:true}
+    email: demo@expensetracker.dev
+    # Demo-only password for a sample account holding fake data. Override with DEMO_PASSWORD.
+    password: ${DEMO_PASSWORD:Demo@12345}
+
+logging:
+  level:
+    com.expensetracker: DEBUG

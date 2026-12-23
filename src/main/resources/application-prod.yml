@@ -1,0 +1,14 @@
+# Production profile: secure cookies, no demo data, quieter logs.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+
+app:
+  demo:
+    enabled: false
+
+logging:
+  level:
+    com.expensetracker: INFO

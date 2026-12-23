@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/auth}">
+<head><title>Create account</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex align-items-center gap-2 fw-bold mb-4 d-lg-none">
+        <span class="brand-mark"><i class="bi bi-wallet2"></i></span> Expense Tracker
+    </div>
+    <h2 class="mb-1">Create your account</h2>
+    <p class="sub mb-4">Start tracking in under a minute. Default categories are set up for you.</p>
+
+    <form th:action="@{/register}" th:object="${registration}" method="post" novalidate>
+        <div class="alert alert-danger py-2 small" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+        </div>
+
+        <div class="mb-3">
+            <label for="fullName" class="form-label">Full name</label>
+            <div class="input-icon">
+                <i class="bi bi-person"></i>
+                <input type="text" class="form-control" th:field="*{fullName}" th:errorclass="is-invalid"
+                       placeholder="Aarav Sharma" autocomplete="name" maxlength="100" required autofocus>
+                <div class="invalid-feedback" th:errors="*{fullName}">Full name error</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <div class="input-icon">
+                <i class="bi bi-envelope"></i>
+                <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid"
+                       placeholder="you@example.com" autocomplete="email" maxlength="150" required>
+                <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-icon position-relative">
+                <i class="bi bi-lock"></i>
+                <input type="password" class="form-control pe-5" th:field="*{password}" th:errorclass="is-invalid"
+                       placeholder="At least 8 characters" autocomplete="new-password" maxlength="64" required>
+                <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="Show password">
+                    <i class="bi bi-eye"></i></button>
+                <div class="invalid-feedback" th:errors="*{password}">Password error</div>
+            </div>
+            <div class="form-text small" th:unless="${#fields.hasErrors('password')}">Use 8+ characters with at least one letter and one number.</div>
+        </div>
+        <div class="mb-4">
+            <label for="confirmPassword" class="form-label">Confirm password</label>
+            <div class="input-icon">
+                <i class="bi bi-shield-check"></i>
+                <input type="password" class="form-control" th:field="*{confirmPassword}" th:errorclass="is-invalid"
+                       placeholder="Repeat your password" autocomplete="new-password" maxlength="64" required>
+                <div class="invalid-feedback" th:errors="*{confirmPassword}">Confirm error</div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Create account</button>
+    </form>
+
+    <p class="text-center small text-muted-2 mt-4 mb-0">
+        Already have an account? <a th:href="@{/login}" class="fw-semibold text-decoration-none">Sign in</a>
+    </p>
+</div>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/app}">
+<head><title>Dashboard</title></head>
+<body>
+
+<h1 layout:fragment="page-title" class="page-title text-truncate"
+    th:text="'Welcome back, ' + ${#authentication.principal.firstName}">Welcome back</h1>
+<p layout:fragment="page-subtitle" class="page-subtitle text-truncate"
+   th:text="'Here is your financial overview for ' + ${summary.monthLabel}">Overview</p>
+<div layout:fragment="page-actions" class="d-flex gap-2 flex-shrink-0">
+    <a th:href="@{/income/new}" class="btn btn-light hide-xs"><i class="bi bi-plus-lg me-1"></i> Income</a>
+    <a th:href="@{/expenses/new}" class="btn btn-primary"><i class="bi bi-plus-lg"></i><span class="hide-xs ms-1">Add expense</span></a>
+</div>
+
+<main layout:fragment="content" class="content">
+
+    <!-- ===== KPI cards (all values come from aggregate SQL queries) ===== -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-xl-4">
+            <div class="card stat-card hero">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Current balance</div>
+                        <div class="stat-value amount" th:text="${@money.format(summary.balance)}">₹0.00</div>
+                        <div class="stat-meta">Total income minus total expenses</div>
+                    </div>
+                    <span class="stat-icon"><i class="bi bi-wallet2"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="card stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="min-w-0">
+                        <div class="stat-label">Total income</div>
+                        <div class="stat-value amount text-income" th:text="${@money.format(summary.totalIncome)}">₹0.00</div>
+                        <div class="stat-meta">This month: <strong class="text-income" th:text="${@money.format(summary.monthIncome)}">₹0</strong></div>
+                    </div>
+                    <span class="stat-icon tint-income"><i class="bi bi-arrow-down-left"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="card stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="min-w-0">
+                        <div class="stat-label">Total expenses</div>
+                        <div class="stat-value amount text-expense" th:text="${@money.format(summary.totalExpenses)}">₹0.00</div>
+                        <div class="stat-meta">This month: <strong class="text-expense" th:text="${@money.format(summary.monthExpenses)}">₹0</strong></div>
+                    </div>
+                    <span class="stat-icon tint-expense"><i class="bi bi-arrow-up-right"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== This month + highest category ===== -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">This month</h2>
+                        <p class="card-subtitle" th:text="${summary.monthLabel}">December 2026</p>
+                    </div>
+                    <span th:if="${summary.expenseChangePercent != null}" class="delta"
+                          th:classappend="${summary.expenseChangePercent > 0} ? 'up' : (${summary.expenseChangePercent < 0} ? 'down' : 'neutral')"
+                          th:title="'Spending compared with last month'">
+                        <i class="bi" th:classappend="${summary.expenseChangePercent > 0} ? 'bi-arrow-up-short' : 'bi-arrow-down-short'"></i>
+                        <span th:text="${summary.expenseChangeAbs()} + '% vs last month'">12%</span>
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="month-grid">
+                        <div class="month-tile">
+                            <div class="k"><i class="bi bi-arrow-down-left text-income me-1"></i>Monthly income</div>
+                            <div class="v amount" th:text="${@money.format(summary.monthIncome)}">₹0</div>
+                        </div>
+                        <div class="month-tile">
+                            <div class="k"><i class="bi bi-arrow-up-right text-expense me-1"></i>Monthly expenses</div>
+                            <div class="v amount" th:text="${@money.format(summary.monthExpenses)}">₹0</div>
+                        </div>
+                        <div class="month-tile">
+                            <div class="k"><i class="bi bi-piggy-bank me-1"></i>Net this month</div>
+                            <div class="v amount" th:classappend="${summary.monthBalance.signum() < 0} ? 'text-expense' : 'text-income'"
+                                 th:text="${@money.format(summary.monthBalance)}">₹0</div>
+                        </div>
+                        <div class="month-tile">
+                            <div class="k"><i class="bi bi-percent me-1"></i>Savings rate</div>
+                            <div class="v" th:text="${summary.savingsRate != null} ? ${summary.savingsRate} + '%' : '—'">—</div>
+                        </div>
+                    </div>
+                    <div class="mt-3" th:if="${summary.savingsRate != null}">
+                        <div class="d-flex justify-content-between small text-muted-2 mb-1">
+                            <span>Share of income spent</span>
+                            <span th:text="${summary.overspent} ? 'Spending exceeds income' : ${summary.spentShare()} + '%'">60%</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="Share of income spent">
+                            <div class="progress-bar"
+                                 th:classappend="${summary.overspent} ? 'bg-danger' : (${summary.spentShare() > 80} ? 'bg-warning' : 'bg-success')"
+                                 th:style="'width:' + ${summary.spentShare()} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Highest spending category</h2>
+                        <p class="card-subtitle" th:text="${summary.monthLabel}">This month</p>
+                    </div>
+                </div>
+                <div class="card-body" th:if="${summary.highestCategory != null}">
+                    <div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="cat-icon" style="width:52px;height:52px;font-size:1.3rem"
+                                  th:style="'width:52px;height:52px;font-size:1.3rem;background:' + ${summary.highestCategory.color} + '1a;color:' + ${summary.highestCategory.color}">
+                                <i class="bi bi-fire"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold fs-5 text-truncate" th:text="${summary.highestCategory.name}">Food</div>
+                                <div class="small text-muted-2"><span th:text="${summary.highestCategory.percentage}">40</span>% of this month's spending</div>
+                            </div>
+                            <div class="ms-auto fw-750 fs-5 amount text-expense" th:text="${@money.format(summary.highestCategory.total)}">₹0</div>
+                        </div>
+                        <div class="progress mt-3">
+                            <div class="progress-bar" th:style="'width:' + ${summary.highestCategory.percentage} + '%;background:' + ${summary.highestCategory.color}"></div>
+                        </div>
+                        <div class="mt-3 pt-3 border-top" th:unless="${#lists.isEmpty(summary.runnerUpCategories)}">
+                            <div class="small text-muted-2 fw-semibold mb-2">Followed by</div>
+                            <div th:each="c : ${summary.runnerUpCategories}" class="d-flex align-items-center gap-2 small py-1">
+                                <span class="rounded-1 flex-shrink-0" style="width:10px;height:10px"
+                                      th:style="'width:10px;height:10px;background:' + ${c.color}"></span>
+                                <span class="text-truncate" th:text="${c.name}">Food</span>
+                                <span class="ms-auto fw-semibold amount" th:text="${@money.format(c.total)}">₹0</span>
+                                <span class="text-muted-2 text-end" style="width:3rem" th:text="${c.percentage} + '%'">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body" th:if="${summary.highestCategory == null}">
+                    <div class="empty-state py-3">
+                        <div class="empty-icon"><i class="bi bi-cup-hot"></i></div>
+                        <h3>No spending yet this month</h3>
+                        <p>When you add expenses, your top category shows up here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Charts (data from GET /api/dashboard/charts) ===== -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-xl-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Income vs expenses</h2>
+                        <p class="card-subtitle">Last 6 months</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-box"><canvas id="trendChart" aria-label="Monthly income and expenses bar chart" role="img"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Expense distribution</h2>
+                        <p class="card-subtitle" id="distributionLabel" th:text="${summary.monthLabel}">This month</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-box sm" id="distributionWrap"><canvas id="distributionChart" aria-label="Expense distribution by category" role="img"></canvas></div>
+                    <ul class="chart-legend" id="distributionLegend"></ul>
+                    <div class="empty-state py-4 d-none" id="distributionEmpty">
+                        <div class="empty-icon"><i class="bi bi-pie-chart"></i></div>
+                        <h3>Nothing to chart yet</h3>
+                        <p>Add an expense this month to see the breakdown.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Recent transactions ===== -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Recent transactions</h2>
+                <p class="card-subtitle">Your latest income and expenses</p>
+            </div>
+            <a th:href="@{/expenses}" class="btn btn-sm btn-light">View all</a>
+        </div>
+        <div th:if="${#lists.isEmpty(summary.recentTransactions)}" class="empty-state">
+            <div class="empty-icon"><i class="bi bi-receipt"></i></div>
+            <h3>No transactions yet</h3>
+            <p>Add your first expense or income and your dashboard will come to life.</p>
+            <a th:href="@{/expenses/new}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add expense</a>
+            <a th:href="@{/income/new}" class="btn btn-light btn-sm ms-1"><i class="bi bi-plus-lg me-1"></i>Add income</a>
+        </div>
+        <div th:each="t : ${summary.recentTransactions}" class="txn">
+            <span th:replace="~{fragments/components :: categoryIcon(${t.categoryIcon}, ${t.categoryColor})}"></span>
+            <div class="min-w-0">
+                <div class="t-title" th:text="${t.title}">Groceries</div>
+                <div class="t-meta">
+                    <span th:text="${t.categoryName}">Food</span> ·
+                    <span th:text="${#temporals.format(t.date, 'dd MMM yyyy')}">01 Dec 2026</span>
+                </div>
+            </div>
+            <div class="t-amt amount" th:classappend="${t.expense} ? 'text-expense' : 'text-income'"
+                 th:text="(${t.expense} ? '− ' : '+ ') + ${@money.format(t.amount)}">₹0</div>
+            <a class="btn-icon ms-1 hide-xs" th:href="${t.expense} ? @{/expenses/{id}/edit(id=${t.id})} : @{/income/{id}/edit(id=${t.id})}"
+               aria-label="Edit"><i class="bi bi-pencil"></i></a>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
+            integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
+    <script th:src="@{/js/charts.js}"></script>
+    <script th:src="@{/js/dashboard.js}"></script>
+</th:block>
+</body>
+</html>

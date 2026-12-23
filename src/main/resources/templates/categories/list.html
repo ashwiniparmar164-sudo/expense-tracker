@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/app}">
+<head><title>Categories</title></head>
+<body>
+<h1 layout:fragment="page-title" class="page-title">Categories</h1>
+<p layout:fragment="page-subtitle" class="page-subtitle">Organise how your expenses and income are grouped</p>
+<div layout:fragment="page-actions" class="d-flex gap-2 flex-shrink-0">
+    <button type="button" class="btn btn-primary" data-category-new data-type="EXPENSE">
+        <i class="bi bi-plus-lg"></i><span class="hide-xs ms-1">New category</span></button>
+</div>
+
+<main layout:fragment="content" class="content">
+    <div class="row g-3">
+        <!-- One card per category type -->
+        <div class="col-12 col-lg-6"
+             th:each="group : ${ {'EXPENSE', 'INCOME'} }"
+             th:with="list=${group == 'EXPENSE'} ? ${expenseCategories} : ${incomeCategories}">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title" th:text="${group == 'EXPENSE'} ? 'Expense categories' : 'Income categories'">Expense categories</h2>
+                        <p class="card-subtitle" th:text="${#lists.size(list)} + ' categories'">9 categories</p>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light" data-category-new th:attr="data-type=${group}">
+                        <i class="bi bi-plus-lg me-1"></i>Add</button>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(list)}">
+                    <div class="empty-icon"><i class="bi bi-tags"></i></div>
+                    <h3>No categories</h3>
+                    <p>Create a category to start organising your records.</p>
+                </div>
+                <div th:each="c : ${list}" class="cat-row">
+                    <span th:replace="~{fragments/components :: categoryIcon(${c.icon}, ${c.color})}"></span>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="name text-truncate">
+                            <span th:text="${c.name}">Food</span>
+                            <span class="badge-soft ms-1" th:if="${c.defaultCategory}">Default</span>
+                        </div>
+                        <div class="usage" th:text="${c.usageCount == 0} ? 'Not used yet' : (${c.usageCount} + (${c.usageCount == 1} ? ' record' : ' records'))">12 records</div>
+                    </div>
+                    <button type="button" class="btn-icon" aria-label="Edit category" title="Edit"
+                            data-category-edit
+                            th:attr="data-id=${c.id},data-name=${c.name},data-type=${c.type},data-color=${c.color},data-icon=${c.icon}">
+                        <i class="bi bi-pencil"></i></button>
+                    <form th:action="@{/categories/{id}/delete(id=${c.id})}" method="post" class="d-inline js-confirm-delete"
+                          th:attr="data-confirm-message='Delete the category &quot;' + ${c.name} + '&quot;?'">
+                        <button type="submit" class="btn-icon danger" th:disabled="${c.usageCount > 0}"
+                                th:title="${c.usageCount > 0} ? 'In use: move or delete its records first' : 'Delete'"
+                                aria-label="Delete category"><i class="bi bi-trash3"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Create / edit modal ===== -->
+    <div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="categoryForm" method="post" th:action="@{/categories}"
+                  th:attr="data-action-base=@{/categories}" novalidate>
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="categoryModalTitle">New category</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3 border bg-light-subtle">
+                        <span class="cat-icon" id="categoryPreview"><i class="bi bi-tag"></i></span>
+                        <div>
+                            <div class="fw-semibold" id="categoryPreviewName">Category name</div>
+                            <div class="small text-muted-2">Preview</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="categoryName">Name *</label>
+                        <input type="text" class="form-control" id="categoryName" name="name" maxlength="50" required placeholder="e.g. Groceries">
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-8">
+                            <label class="form-label" for="categoryType">Type *</label>
+                            <select class="form-select" id="categoryType" name="type" required>
+                                <option value="EXPENSE">Expense</option>
+                                <option value="INCOME">Income</option>
+                            </select>
+                            <!-- A disabled select is not submitted, so on edit the type travels in this hidden input -->
+                            <input type="hidden" id="categoryTypeHidden">
+                            <div class="form-text d-none" id="categoryTypeHint">The type cannot be changed after creation.</div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label" for="categoryColor">Colour</label>
+                            <input type="color" class="form-control form-control-color w-100" id="categoryColor" name="color" value="#6366f1">
+                        </div>
+                    </div>
+                    <label class="form-label">Icon</label>
+                    <div class="icon-grid" role="radiogroup" aria-label="Icon">
+                        <th:block th:each="ic, st : ${icons}">
+                            <input type="radio" name="icon" th:id="'icon-' + ${ic}" th:value="${ic}" th:checked="${st.first}">
+                            <label th:for="'icon-' + ${ic}" th:title="${ic}"><i class="bi" th:classappend="'bi-' + ${ic}"></i></label>
+                        </th:block>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="categorySubmit">Create category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/categories.js}"></script>
+</th:block>
+</body>
+</html>

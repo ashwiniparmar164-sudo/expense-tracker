@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <title layout:title-pattern="$CONTENT_TITLE · Expense Tracker">Expense Tracker</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+</head>
+<body>
+<div class="auth-wrap">
+    <!-- Brand panel (desktop only) -->
+    <section class="auth-hero">
+        <div class="d-flex align-items-center gap-2 fw-bold">
+            <span class="brand-mark"><i class="bi bi-wallet2"></i></span> Expense Tracker
+        </div>
+        <h1>Every rupee,<br>accounted for.</h1>
+        <p class="lead">Track spending, log income and see exactly where your money goes, with clear dashboards and reports.</p>
+        <ul class="auth-features">
+            <li><i class="bi bi-pie-chart"></i><span><strong>Visual insights.</strong> Category breakdowns and month-by-month trends.</span></li>
+            <li><i class="bi bi-funnel"></i><span><strong>Powerful filters.</strong> Search by keyword, category, payment method or date.</span></li>
+            <li><i class="bi bi-shield-lock"></i><span><strong>Private by design.</strong> BCrypt-hashed passwords, and your data is visible only to you.</span></li>
+        </ul>
+        <div class="mock-card">
+            <div class="d-flex justify-content-between small text-white-50"><span>Income vs expenses</span><span>Last 6 months</span></div>
+            <div class="bars" aria-hidden="true">
+                <span style="height:70%"></span><span class="alt" style="height:48%"></span>
+                <span style="height:82%"></span><span class="alt" style="height:55%"></span>
+                <span style="height:64%"></span><span class="alt" style="height:60%"></span>
+                <span style="height:90%"></span><span class="alt" style="height:52%"></span>
+                <span style="height:76%"></span><span class="alt" style="height:44%"></span>
+                <span style="height:95%"></span><span class="alt" style="height:58%"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Form side -->
+    <section class="auth-form-side">
+        <div class="auth-card" layout:fragment="content"></div>
+    </section>
+</div>
+
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div class="toast toast-success" role="status" th:if="${success}" data-autoshow="true">
+        <div class="toast-body"><i class="bi bi-check-circle-fill"></i><span class="flex-grow-1" th:text="${success}"></span>
+            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="toast" aria-label="Close"></button></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

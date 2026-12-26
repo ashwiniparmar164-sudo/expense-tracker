@@ -166,7 +166,7 @@ Prerequisites:
 Maven is **not** required: the project ships with the Maven Wrapper (`mvnw` / `mvnw.cmd`), which downloads the right Maven version on first use.
 
 ```bash
-git clone https://github.com/<your-username>/expense-tracker.git
+git clone https://github.com/ashwiniparmar164-sudo/expense-tracker.git
 cd expense-tracker
 ```
 
